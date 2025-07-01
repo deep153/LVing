@@ -4,34 +4,45 @@
 <meta charset="UTF-8">
 <title>Rust → CPG Converter</title>
 <style>
- body{font-family:sans-serif;max-width:900px;margin:auto;padding:2rem;margin-left:1rem}
+ body{font-family:sans-serif;max-width:1600px;margin:auto;padding:2rem;margin-left:1rem}
+ .main-panels{display:flex;gap:2rem}
+ .panel{flex:1;min-width:0;display:flex;flex-direction:column}
  .editor-container{
    border:1px solid #ccc;
    border-radius:4px;
    overflow:hidden;
    margin-bottom:1rem;
  }
+ .cypher-container{margin-bottom:1rem;}
+ .graph-container{height:400px;background:#222;border-radius:6px;overflow:auto;}
  button{margin-top:1rem;padding:.5rem 1rem}
  pre{background:#eee;padding:1rem;white-space:pre-wrap}
+ .example-row{display: flex; gap: 1rem; margin-bottom: 1rem;}
+ .example-card{flex:1; background:#222; color:#fff; border-radius:6px; padding:1rem;}
+ .example-card pre{background:none; color:#fff; margin:0; font-size:13px;}
+ .example-card button{margin-top:0.5rem;}
 </style>
 </head>
 <body>
-<h2>Paste Rust code:</h2>
-<form id="codeForm">
-  <div class="editor-container">
-    <div id="codeEditor"></div>
-  </div>
-  <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
-    <div style="flex:1; background:#222; color:#fff; border-radius:6px; padding:1rem;">
-      <div style="font-size:13px; margin-bottom:0.5rem;">Hello World Example</div>
-      <pre style="background:none; color:#fff; margin:0; font-size:13px;">fn main() {
+<div class="main-panels">
+  <!-- Left Panel: Rust Code -->
+  <div class="panel">
+    <h2>Paste Rust code:</h2>
+    <form id="codeForm">
+      <div class="editor-container">
+        <div id="codeEditor"></div>
+      </div>
+      <div class="example-row">
+        <div class="example-card">
+          <div style="font-size:13px; margin-bottom:0.5rem;">Hello World Example</div>
+          <pre>fn main() {
     println!("Hello, world!");
 }</pre>
-      <button type="button" class="example-btn" data-example="hello">Use this code</button>
-    </div>
-    <div style="flex:1; background:#222; color:#fff; border-radius:6px; padding:1rem;">
-      <div style="font-size:13px; margin-bottom:0.5rem;">Fibonacci Example</div>
-      <pre style="background:none; color:#fff; margin:0; font-size:13px;">fn fibonacci(n: u32) -> u32 {
+          <button type="button" class="example-btn" data-example="hello">Use this code</button>
+        </div>
+        <div class="example-card">
+          <div style="font-size:13px; margin-bottom:0.5rem;">Fibonacci Example</div>
+          <pre>fn fibonacci(n: u32) -> u32 {
     match n {
         0 => 0,
         1 => 1,
@@ -44,21 +55,37 @@ fn main() {
         println!("{}: {}", i, fibonacci(i));
     }
 }</pre>
-      <button type="button" class="example-btn" data-example="fibonacci">Use this code</button>
-    </div>
+          <button type="button" class="example-btn" data-example="fibonacci">Use this code</button>
+        </div>
+      </div>
+      <button type="submit">Convert &amp; Export to Neo4j</button>
+    </form>
+    <h3>Result</h3>
+    <pre id="result">—</pre>
   </div>
-  <button type="submit">Convert &amp; Export to Neo4j</button>
-</form>
-<h3>Result</h3>
-<pre id="result">—</pre>
+  <!-- Right Panel: Cypher Query & Graph -->
+  <div class="panel">
+    <h2>Neo4j Cypher Query</h2>
+    <div class="cypher-container editor-container">
+      <div id="cypherEditor"></div>
+    </div>
+    <button id="runCypherBtn" type="button">Run Query</button>
+    <h3>Graph Result</h3>
+    <div class="graph-container" id="graphResult"></div>
+  </div>
+</div>
 
 <!-- CodeMirror 5 - Correct version with dependencies -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/mode/simple.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/rust/rust.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/cypher/cypher.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/monokai.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/monokai.min.css">
+<!-- vis-network for graph visualization -->
+<script src="https://unpkg.com/vis-network@9.1.2/dist/vis-network.min.js"></script>
+<link href="https://unpkg.com/vis-network@9.1.2/dist/vis-network.min.css" rel="stylesheet" />
 
 <script src="app.js"></script>
 </body>

@@ -6,6 +6,7 @@ Returns JSON with stdout / stderr / link.
 import subprocess, tempfile, pathlib, os, sys
 from fastapi import FastAPI, Form
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 #Env variables 
 NEO4J_HOST = os.getenv("NEO4J_HOST", "neo4j")
@@ -30,6 +31,9 @@ app.add_middleware(
     allow_methods=["POST", "GET"],
     allow_headers=["*"],
 )
+
+class CypherQuery(BaseModel):
+    query: str
 
 @app.get("/")
 def health_check():
@@ -67,3 +71,48 @@ def get_config():
         "backend_url": BACKEND_URL,
         "neo4j_url": NEO4J_URL
     }
+
+# TODO: Replace with actual neo4j query and return the result in the same format as the frontend expects
+@app.post("/cypher")
+def run_cypher(query: CypherQuery):
+    # nodes = {}
+    # edges = []
+    # with driver.session() as session:
+    #     result = session.run(query.query)
+    #     for record in result:
+    #         for value in record.values():
+    #             # Node
+    #             if hasattr(value, "labels"):
+    #                 node_id = str(value.id)
+    #                 if node_id not in nodes:
+    #                     nodes[node_id] = {
+    #                         "id": node_id,
+    #                         "label": next(iter(value.labels), "Node"),
+    #                         "title": dict(value.items())
+    #                     }
+    #             # Relationship
+    #             elif hasattr(value, "type"):
+    #                 edge = {
+    #                     "id": str(value.id),
+    #                     "from": str(value.start_node.id),
+    #                     "to": str(value.end_node.id),
+    #                     "label": value.type,
+    #                     "title": dict(value.items())
+    #                 }
+    #                 edges.append(edge)
+    # return {
+    #     "nodes": list(nodes.values()),
+    #     "edges": edges
+    # }
+    # --- STATIC DATA FOR TESTING ---
+    return {
+        "nodes": [
+            {"id": "1", "label": "Person", "title": {"name": "Alice"}},
+            {"id": "2", "label": "Person", "title": {"name": "Bob"}},
+            {"id": "3", "label": "City", "title": {"name": "London"}}
+        ],
+        "edges": [
+            {"id": "e1", "from": "1", "to": "2", "label": "KNOWS", "title": {}},
+            {"id": "e2", "from": "2", "to": "3", "label": "LIVES_IN", "title": {}}
+        ]
+    } 

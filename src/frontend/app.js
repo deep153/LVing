@@ -21,8 +21,18 @@ fn main() {
 }`
 };
 
+// Utility to get backend URL for cypher endpoint
+function getCypherEndpoint() {
+  // If you need to change this to a full URL, do it here
+  return `${BACKEND_URL}/cypher`;
+}
+
+// Cypher example
+const CYPHER_EXAMPLE = `MATCH (n)-[r]->(m) RETURN n, r, m LIMIT 25`;
+
 // Initialize CodeMirror editor
 let codeEditor;
+let cypherEditor;
 
 document.addEventListener('DOMContentLoaded', () => {
   try {
@@ -56,6 +66,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
     });
+
+    // Cypher CodeMirror setup
+    cypherEditor = CodeMirror(document.getElementById("cypherEditor"), {
+      value: CYPHER_EXAMPLE,
+      mode: "cypher",
+      theme: "monokai",
+      lineNumbers: true,
+      indentUnit: 2,
+      tabSize: 2,
+      lineWrapping: true,
+      extraKeys: {
+        "Tab": function(cm) {
+          cm.replaceSelection("  ", "end");
+        }
+      }
+    });
+    cypherEditor.setSize("100%", "120px");
 
   } catch (error) {
     console.error("Failed to load CodeMirror:", error);
@@ -140,6 +167,48 @@ document.getElementById("codeForm").onsubmit = async (e) => {
     submitButton.textContent = "Convert & Export to Neo4j";
   }
 };
+
+// Run Cypher Query and visualize
+const runCypherBtn = document.getElementById('runCypherBtn');
+if (runCypherBtn) {
+  runCypherBtn.addEventListener('click', async () => {
+    const query = cypherEditor.getValue();
+    const graphDiv = document.getElementById('graphResult');
+    graphDiv.innerHTML = '<div style="color:#fff;padding:1rem;">Running query...</div>';
+    try {
+      const res = await fetch(getCypherEndpoint(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query })
+      });
+      if (!res.ok) throw new Error('Query failed');
+      const data = await res.json();
+      if (!data.nodes || !data.edges) throw new Error('Invalid data format from backend');
+      renderGraph(data, graphDiv);
+    } catch (e) {
+      graphDiv.innerHTML = `<div style='color:#f66;padding:1rem;'>${e.message}</div>`;
+    }
+  });
+}
+
+// Render Neo4j result as a graph using vis-network
+function renderGraph(data, container) {
+  // Clear previous graph
+  container.innerHTML = '';
+  // Expecting data: { nodes: [{id, label, ...}], edges: [{from, to, label, ...}] }
+  const nodes = new vis.DataSet(data.nodes || []);
+  const edges = new vis.DataSet(data.edges || data.relationships || []);
+  const network = new vis.Network(
+    container,
+    { nodes, edges },
+    {
+      nodes: { shape: 'dot', size: 20, font: { color: '#fff' }, color: { background: '#007acc', border: '#fff' } },
+      edges: { color: { color: '#fff' }, arrows: 'to', font: { color: '#fff' } },
+      layout: { improvedLayout: true },
+      physics: { enabled: true }
+    }
+  );
+}
 
 window.addEventListener('load', async () => {
   // Try to load configuration from backend
