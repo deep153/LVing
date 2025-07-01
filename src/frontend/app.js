@@ -1,18 +1,104 @@
 // Global variable to store backend URL
 let BACKEND_URL = "http://localhost:8000"; // fallback default
 
+// Example Rust codes
+const EXAMPLES = {
+  hello: `fn main() {
+    println!("Hello, world!");
+}`,
+  fibonacci: `fn fibonacci(n: u32) -> u32 {
+    match n {
+        0 => 0,
+        1 => 1,
+        _ => fibonacci(n - 1) + fibonacci(n - 2),
+    }
+}
+
+fn main() {
+    for i in 0..10 {
+        println!("{}: {}", i, fibonacci(i));
+    }
+}`
+};
+
+// Initialize CodeMirror editor
+let codeEditor;
+
+document.addEventListener('DOMContentLoaded', () => {
+  try {
+    // Create CodeMirror editor with simple configuration
+    codeEditor = CodeMirror(document.getElementById("codeEditor"), {
+      value: "// Paste your Rust code here...\n\nfn main() {\n    println!(\"Hello, world!\");\n}",
+      mode: "rust",
+      theme: "monokai",
+      lineNumbers: true,
+      indentUnit: 4,
+      tabSize: 4,
+      lineWrapping: true,
+      autoCloseBrackets: true,
+      matchBrackets: true,
+      extraKeys: {
+        "Tab": function(cm) {
+          cm.replaceSelection("    ", "end");
+        }
+      }
+    });
+    
+    // Set editor height
+    codeEditor.setSize("100%", "500px");
+
+    // Example button logic
+    document.querySelectorAll('.example-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const example = this.getAttribute('data-example');
+        if (EXAMPLES[example]) {
+          codeEditor.setValue(EXAMPLES[example]);
+        }
+      });
+    });
+
+  } catch (error) {
+    console.error("Failed to load CodeMirror:", error);
+    // Fallback to simple textarea if CodeMirror fails
+    const container = document.getElementById("codeEditor");
+    container.innerHTML = '<textarea style="width:100%;height:500px;font-family:monospace;padding:10px;border:none;outline:none;" placeholder="// Paste your Rust code here...\n\nfn main() {\n    println!(\"Hello, world!\");\n}"></textarea>';
+    // Example button logic for fallback
+    document.querySelectorAll('.example-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const example = this.getAttribute('data-example');
+        const textarea = container.querySelector('textarea');
+        if (EXAMPLES[example] && textarea) {
+          textarea.value = EXAMPLES[example];
+        }
+      });
+    });
+  }
+});
+
 document.getElementById("codeForm").onsubmit = async (e) => {
   e.preventDefault();
   
   const submitButton = e.target.querySelector('button[type="submit"]');
   const resultElement = document.getElementById("result");
   
+  // Get code from the editor
+  let code;
+  if (codeEditor && codeEditor.getValue) {
+    code = codeEditor.getValue();
+  } else {
+    // Fallback for simple textarea
+    const textarea = document.querySelector('#codeEditor textarea');
+    code = textarea ? textarea.value : '';
+  }
+  
   submitButton.disabled = true;
   submitButton.textContent = "Processing...";
   resultElement.textContent = "Analyzing code...";
   
   try {
-    const formData = new FormData(e.target);
+    const formData = new FormData();
+    formData.append("code", code);
+    
     const res = await fetch(`${BACKEND_URL}/convert/`, {
       method: "POST", 
       body: formData
